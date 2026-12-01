@@ -84,8 +84,9 @@ netcheck.cmd -Json               :: 输出 JSON，便于脚本处理
    - frps 公网地址（IP 或域名）；
    - frps `auth.token`（见 frps 配置，不显示、不落盘到仓库）；
    - 内网服务器 IP；
-   - 内网 SSH 端口（默认 22）；
    - 内网 SSH 用户（默认 root）。
+
+   内网 SSH 端口默认 22，不单独询问；不是 22 时用 `setup-relay.ps1 -SshPort <端口>`。
 
    STCP 本地端口默认 60022，一般不需要改（可传 `-StcpBindPort`）。
 

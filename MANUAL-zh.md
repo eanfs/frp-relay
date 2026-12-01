@@ -81,8 +81,9 @@ C:\frp-relay
 1. frps 公网地址（IP 或域名）；
 2. frps `auth.token`；
 3. 内网服务器 IP；
-4. 内网 SSH 端口（直接回车默认 `22`）；
-5. 内网 SSH 用户（直接回车默认 `root`）。
+4. 内网 SSH 用户（直接回车默认 `root`）。
+
+内网 SSH 端口默认 `22`，不单独询问；不是 22 时用 `setup-relay.ps1 -SshPort <端口>`。
 
 脚本会检查网络，生成：
 
