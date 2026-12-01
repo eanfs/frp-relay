@@ -70,14 +70,19 @@ C:\frp-relay
 
 确认目录中有 `frpc.exe`、`setup-relay.cmd`、`start-relay.cmd`、`status.cmd`。
 
+### 一键启动（可选）
+
+解压后也可以直接双击 `relay.cmd`：首次会依次询问 frps 地址、`auth.token`、内网 IP、SSH 用户，生成配置后自动启动；之后每次双击即启动。想先确认网卡走向，再按下面分步操作。
+
 ### 第 2 步：生成配置
 
 双击 `setup-relay.cmd`，按提示输入：
 
-1. frps `auth.token`；
-2. 内网服务器 IP；
-3. 内网 SSH 端口（直接回车默认 `22`）；
-4. 内网 SSH 用户（直接回车默认 `root`）。
+1. frps 公网地址（IP 或域名）；
+2. frps `auth.token`；
+3. 内网服务器 IP；
+4. 内网 SSH 端口（直接回车默认 `22`）；
+5. 内网 SSH 用户（直接回车默认 `root`）。
 
 脚本会检查网络，生成：
 

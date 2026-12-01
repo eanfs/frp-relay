@@ -69,7 +69,11 @@ netcheck.cmd -Json               :: 输出 JSON，便于脚本处理
 
 ## 一、双网卡 Windows 部署
 
-1. 把整个 `deploy/relay` 目录复制到 Windows，例如 `C:\frp-relay`。
+最简路径：解压到 `C:\frp-relay`，双击 `relay.cmd`。首次运行会依次询问 frps 地址、`auth.token`、内网服务器 IP、SSH 用户，随后自动生成配置并启动；之后每次双击 `relay.cmd` 即可。
+
+想先确认网卡走向时，按下面分步执行。
+
+1. 把整个目录复制到 Windows，例如 `C:\frp-relay`。
    确认目录中有 `frpc.exe`。如果没有，在该目录运行：
 
    ```powershell
@@ -77,6 +81,7 @@ netcheck.cmd -Json               :: 输出 JSON，便于脚本处理
    ```
 
 2. 双击 `setup-relay.cmd`，按提示输入：
+   - frps 公网地址（IP 或域名）；
    - frps `auth.token`（见 frps 配置，不显示、不落盘到仓库）；
    - 内网服务器 IP；
    - 内网 SSH 端口（默认 22）；

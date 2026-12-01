@@ -1,7 +1,7 @@
-﻿#Requires -Version 5.1
+#Requires -Version 5.1
 [CmdletBinding()]
 param(
-    [string]$ServerAddr = "frps.example.com",
+    [string]$ServerAddr = "",
     [int]$ServerPort = 7000,
     [string]$Token = "",
     [string]$InternalHost = "",
@@ -96,6 +96,14 @@ function Write-Utf8NoBom {
     )
     $enc = New-Object System.Text.UTF8Encoding($false)
     [IO.File]::WriteAllText($Path, $Content, $enc)
+}
+
+if ([string]::IsNullOrWhiteSpace($ServerAddr) -or $ServerAddr -eq "frps.example.com") {
+    Write-Host "请输入 frps 公网地址（IP 或域名，例如 203.0.113.10）"
+    $ServerAddr = Read-Host "frps 地址"
+}
+if ([string]::IsNullOrWhiteSpace($ServerAddr)) {
+    throw "frps 地址不能为空"
 }
 
 if ([string]::IsNullOrWhiteSpace($Token) -and $env:FRP_TOKEN) {

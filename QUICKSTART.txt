@@ -1,16 +1,20 @@
 frp 中转 SSH 快速开始
 ====================
 
+方式 A：一键（推荐）
 1. 解压到 C:\frp-relay
-   （可选）先双击 netcheck.cmd 确认 Wi-Fi 走外网、有线走内网
-2. 双击 setup-relay.cmd
-   - 输入 frps auth.token
-   - 输入内网服务器 IP、SSH 端口、SSH 用户
-3. 双击 start-relay.cmd
-   - 窗口会打印本次随机端口，例如：
-     ssh -p 56889 root@frps.example.com
-4. 在环境B执行窗口打印的 ssh 命令
-5. 停止：在中转端窗口按 Ctrl+C
+2. 双击 relay.cmd
+   - 首次运行会依次询问：frps 地址、auth.token、内网服务器 IP、SSH 用户
+   - 配置生成后自动启动，窗口会打印本次 ssh 命令，例如：
+     ssh -p 56889 root@203.0.113.10
+3. 在环境B执行窗口打印的 ssh 命令
+4. 停止：在中转端窗口按 Ctrl+C
+   之后每次只需双击 relay.cmd，直接启动。
+
+方式 B：分步（想先体检网络时）
+1. 双击 netcheck.cmd 确认 Wi-Fi 走外网、有线走内网
+2. 双击 setup-relay.cmd 生成配置
+3. 双击 start-relay.cmd 启动
 
 注意：
 - 每次启动端口都会变，以窗口打印为准。
