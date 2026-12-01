@@ -1,4 +1,9 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
+[CmdletBinding()]
+param(
+    [switch]$SkipNetworkCheck,
+    [switch]$Force
+)
 
 $ErrorActionPreference = "Stop"
 $Root = $PSScriptRoot
@@ -45,7 +50,9 @@ $user = Get-TomlString $text "webServer.user"
 $pass = Get-TomlString $text "webServer.password"
 $adminPort = Get-TomlNumber $text "webServer.port"
 $serverAddr = Get-TomlString $text "serverAddr"
+$serverPort = Get-TomlNumber $text "serverPort"
 if (-not $adminPort) { $adminPort = 7400 }
+if (-not $serverPort) { $serverPort = 7000 }
 if (-not $user) { $user = "relay" }
 
 $meta = $null
@@ -63,6 +70,24 @@ if ($meta) {
     $sshPort = $meta.sshPort
     if ($meta.stcpBindPort) { $stcpBindPort = $meta.stcpBindPort }
     $proxyName = $meta.proxyName
+}
+
+if (-not $SkipNetworkCheck -and $serverAddr -and $internalHost) {
+    . (Join-Path $Root "network.ps1")
+    $plan = Get-RelayNetworkPlan -FrpsHost $serverAddr -FrpsPort $serverPort -InternalHost $internalHost -SshPort $sshPort
+    Write-RelayNetworkPlan -Plan $plan -Header
+    if (@($plan.Problems).Count -gt 0) {
+        Write-Host ""
+        if (-not $Force) {
+            Write-Host "网卡检测未通过，已停止启动。排查后重试，或加 -Force 跳过。" -ForegroundColor Red
+            exit 1
+        }
+        Write-Host "检测存在问题，-Force 指定继续启动。" -ForegroundColor Yellow
+    } elseif (@($plan.Warnings).Count -gt 0) {
+        Write-Host ""
+        Write-Host "网卡角色与默认拓扑（Wi-Fi 外网 / 有线内网）不完全一致，继续启动。" -ForegroundColor Yellow
+    }
+    Write-Host ""
 }
 
 $lastPort = 0

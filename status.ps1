@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 
 $ErrorActionPreference = "Stop"
 $Root = $PSScriptRoot
@@ -45,6 +45,15 @@ $stcpBindPort = 60022
 if ($meta) {
     $sshUser = $meta.sshUser
     if ($meta.stcpBindPort) { $stcpBindPort = $meta.stcpBindPort }
+}
+
+$internalHost = ""
+if ($meta -and $meta.internalHost) { $internalHost = [string]$meta.internalHost }
+if ($serverAddr -and $internalHost) {
+    . (Join-Path $Root "network.ps1")
+    $plan = Get-RelayNetworkPlan -FrpsHost $serverAddr -FrpsPort 7000 -InternalHost $internalHost -SshPort 22 -SkipConnectivityCheck
+    Write-RelayNetworkPlan -Plan $plan -Header
+    Write-Host ""
 }
 
 $pair = "${user}:${pass}"

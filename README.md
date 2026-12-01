@@ -27,6 +27,8 @@ deploy/relay/
 ├── QUICKSTART.txt            # 5 步快速上手
 ├── frpc.exe                  # 预置的 v0.72.0 Windows 客户端（gitignore）
 ├── templates/                # frpc / visitor 配置模板
+├── network.ps1               # 网卡检测与路由规划（公共函数）
+├── netcheck.ps1 / .cmd       # 网卡角色诊断、连通性探测与路由修复
 ├── setup-relay.ps1           # 交互生成配置
 ├── setup-relay.cmd           # 双击入口
 ├── start-relay.cmd           # 双击启动入口
@@ -37,6 +39,33 @@ deploy/relay/
 ├── upgrade-frps/             # 服务器升级与回滚脚本
 └── tools/                    # 兼容性与线上旁路验证脚本
 ```
+
+## 网卡要求与自动检测（v1.1.0 起）
+
+默认拓扑固定为：
+
+| 网卡 | 角色 | 用于 |
+| --- | --- | --- |
+| Wi-Fi | 外网出口 | 访问公网 frps（`serverAddr:7000`） |
+| 有线以太网 | 内网出口 | 访问内网服务器 SSH |
+
+`setup-relay.cmd`、`start-relay.cmd`、`status.cmd` 会自动做四件事：
+
+1. 枚举物理网卡并识别 Wi-Fi / 有线（自动排除 Hyper-V、VMware、VirtualBox、WSL、VPN、Tailscale 等虚拟网卡）；
+2. 用 `Find-NetRoute` 判断到 frps、到内网服务器分别走哪块网卡；
+3. 实时探测 frps 端口与内网 SSH 端口是否可达；
+4. 角色与默认拓扑不一致时给出提示，路由方向错误时直接给出 `route add` 修复命令。
+
+单独诊断（不启动 frpc）：
+
+```bat
+netcheck.cmd                     :: 完整检测
+netcheck.cmd -SkipConnectivityCheck  :: 只看网卡与路由，不做拨号探测
+netcheck.cmd -Fix                :: 管理员运行，自动添加临时主机路由
+netcheck.cmd -Json               :: 输出 JSON，便于脚本处理
+```
+
+`start-relay.cmd` 在检测不通过（例如 frps 不可达）时会拒绝启动；确需跳过用 `start-relay.ps1 -Force`，只跳过网卡检测用 `-SkipNetworkCheck`。
 
 ## 一、双网卡 Windows 部署
 
@@ -151,6 +180,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\status.ps1
 | 下载 frpc.exe 失败 | Windows 访问 GitHub 受限；直接用仓库里预置的 `frpc.exe` |
 | PowerShell 提示执行策略 | 通过 `.cmd` 入口运行，已带 `-ExecutionPolicy Bypass` |
 | 隧道突然断开 | 双网卡电脑休眠/睡眠或网络切换；关闭睡眠并重启 `start-relay.cmd` |
+| 提示“外网目标经有线网卡出站” | Wi-Fi 与有线都带默认路由，优先级不同；运行 `netcheck.cmd -Fix`（管理员）或按提示手工 `route add` |
+| 提示“内网目标经 Wi-Fi 网卡出站” | 内网网段不在有线路由表里；给内网 IP 加主机路由指向有线网关 |
+| `netcheck` 显示 frps 可达但启动仍失败 | 检查 token 是否被改动；`netcheck` 只测端口连通，不校验 token |
 
 ## 六、安全建议
 

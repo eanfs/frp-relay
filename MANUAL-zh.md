@@ -1,8 +1,8 @@
 # frp 中转 SSH 使用手册
 
-- 工具包版本：v1.0.0
+- 工具包版本：v1.1.0
 - frp 版本：v0.72.0（frps / frpc 一致）
-- 更新日期：2026-11-09
+- 更新日期：2026-12-01
 - 适用环境：双网卡 Windows 10/11 + 内网服务器 + 公网 frps `frps.example.com`
 
 ---
@@ -24,7 +24,8 @@
 - 启动窗口会打印本次实际端口和完整 `ssh` 命令；
 - 同时提供 STCP 备用方式，STCP 在环境 B 本地固定使用 `60022`；
 - 双网卡 Windows 使用**手动启动**，关闭窗口即停止；
-- Windows 10/11 自带 PowerShell 和 OpenSSH，不需要 Git Bash 或 WSL。
+- Windows 10/11 自带 PowerShell 和 OpenSSH，不需要 Git Bash 或 WSL；
+- 自动检测网卡角色：默认 Wi-Fi 出外网、有线进内网，启动前校验并提示修复命令。
 
 ---
 
@@ -36,6 +37,22 @@
 2. 能访问公网 `frps.example.com:7000`；
 3. 知道内网服务器的 IP、SSH 端口、SSH 用户；
 4. 拿到 frps 的 `auth.token`（在服务器 `/home/project/frps/data/frps.toml` 中，**不要外传**）。
+
+### 2.1 网卡检测
+
+默认拓扑：**Wi-Fi 走外网、有线走内网**。部署前建议先运行：
+
+```bat
+netcheck.cmd
+```
+
+它会列出物理网卡（自动排除虚拟网卡）的 IPv4 与网关，并判定：
+
+- 到 frps 走哪块网卡（应为 Wi-Fi）；
+- 到内网服务器走哪块网卡（应为有线）；
+- 两个目标端口是否可达。
+
+若走向与默认拓扑不一致，按输出的 `route add` 命令以管理员身份执行，或运行 `netcheck.cmd -Fix` 自动添加临时主机路由（重启后失效）。`setup-relay.cmd` 与 `start-relay.cmd` 在生成配置、启动前也会自动做同样的检测；启动时检测不通过会拒绝运行，可用 `-Force` 强制跳过。
 
 在环境 B 上确认有 `ssh` 客户端。如果没有，在 Windows“设置 → 应用 → 可选功能”中安装 **OpenSSH 客户端**。
 

@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 [CmdletBinding()]
 param(
     [string]$ServerAddr = "frps.example.com",
@@ -17,6 +17,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $Root = $PSScriptRoot
+. (Join-Path $Root "network.ps1")
 
 function Read-SecretText {
     param([string]$Prompt)
@@ -108,10 +109,19 @@ if ([string]::IsNullOrWhiteSpace($Token)) {
 }
 
 if ([string]::IsNullOrWhiteSpace($InternalHost)) {
-    Write-Host "本机 IPv4 地址（供确认内网网段）："
-    Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
-        Where-Object { $_.IPAddress -notlike '127.*' } |
-        ForEach-Object { Write-Host ("  {0}  {1}" -f $_.IPAddress, $_.InterfaceAlias) }
+    Write-Host "本机物理网卡（内网服务器通常位于有线网段）："
+    $localAdapters = @(Get-RelayAdapters)
+    if ($localAdapters.Count -eq 0) {
+        Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
+            Where-Object { $_.IPAddress -notlike '127.*' } |
+            ForEach-Object { Write-Host ("  {0}  {1}" -f $_.IPAddress, $_.InterfaceAlias) }
+    } else {
+        foreach ($a in $localAdapters) {
+            $ipText = "无 IPv4"
+            if (@($a.IPv4).Count -gt 0) { $ipText = @($a.IPv4) -join ", " }
+            Write-Host ("  [{0}] {1}  {2}" -f (Get-RelayKindLabel $a.Kind), $a.Name, $ipText)
+        }
+    }
     $InternalHost = Read-Host "请输入内网服务器 IP"
 }
 if ([string]::IsNullOrWhiteSpace($InternalHost)) {
@@ -142,16 +152,16 @@ if ($StcpBindPort -lt 1 -or $StcpBindPort -gt 65535) {
     throw "STCP 本地端口无效: $StcpBindPort"
 }
 
-if (-not $SkipConnectivityCheck) {
-    Write-Host "检查 frps ${ServerAddr}:${ServerPort} ..."
-    if (-not (Test-TcpPort $ServerAddr $ServerPort)) {
-        throw "无法连接 frps ${ServerAddr}:${ServerPort}，请检查网络、端口和 token 配置。"
-    }
-    Write-Host "检查内网服务器 ${InternalHost}:${SshPort} ..."
-    if (-not (Test-TcpPort $InternalHost $SshPort)) {
-        Write-Warning "无法连接内网 SSH ${InternalHost}:${SshPort}；请确认 IP、端口、sshd 和内网防火墙。配置仍会继续生成。"
-    }
+$plan = Get-RelayNetworkPlan -FrpsHost $ServerAddr -FrpsPort $ServerPort -InternalHost $InternalHost -SshPort $SshPort -SkipConnectivityCheck:$SkipConnectivityCheck
+Write-RelayNetworkPlan -Plan $plan -Header
+if (@($plan.Problems).Count -gt 0) {
+    throw ("网卡检测未通过：" + (@($plan.Problems) -join "；"))
 }
+if (@($plan.Fixes).Count -gt 0) {
+    Write-Host ""
+    Write-Host "如需要，可运行 netcheck.cmd -Fix 自动添加临时路由。" -ForegroundColor Yellow
+}
+Write-Host ""
 
 $frpcPath = Join-Path $Root "frpc.exe"
 if (-not (Test-Path $frpcPath)) {
@@ -195,15 +205,30 @@ if (Test-Path $frpcPath) {
     }
 }
 
+$wifiName = ""
+if (@($plan.Wifi).Count -gt 0) { $wifiName = [string]$plan.Wifi[0].Name }
+$ethName = ""
+if (@($plan.Ethernet).Count -gt 0) { $ethName = [string]$plan.Ethernet[0].Name }
+$frpsIf = ""
+if ($plan.Frps.Route) { $frpsIf = [string]$plan.Frps.Route.InterfaceAlias }
+$internalIf = ""
+if ($plan.Internal.Route) { $internalIf = [string]$plan.Internal.Route.InterfaceAlias }
+
 $meta = [ordered]@{
-    serverAddr   = $ServerAddr
-    serverPort   = $ServerPort
-    sshUser      = $SshUser
-    internalHost = $InternalHost
-    sshPort      = $SshPort
-    stcpBindPort = $StcpBindPort
-    proxyUser    = $ProxyUser
-    proxyName    = $ProxyName
+    serverAddr        = $ServerAddr
+    serverPort        = $ServerPort
+    sshUser           = $SshUser
+    internalHost      = $InternalHost
+    sshPort           = $SshPort
+    stcpBindPort      = $StcpBindPort
+    proxyUser         = $ProxyUser
+    proxyName         = $ProxyName
+    wifiInterface     = $wifiName
+    ethernetInterface = $ethName
+    frpsInterface     = $frpsIf
+    internalInterface = $internalIf
+    topologyOk        = [bool]$plan.TopologyOk
+    detectedAt        = (Get-Date).ToString("s")
 }
 Write-Utf8NoBom (Join-Path $Root "relay-meta.json") ($meta | ConvertTo-Json)
 

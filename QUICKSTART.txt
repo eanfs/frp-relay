@@ -2,6 +2,7 @@ frp 中转 SSH 快速开始
 ====================
 
 1. 解压到 C:\frp-relay
+   （可选）先双击 netcheck.cmd 确认 Wi-Fi 走外网、有线走内网
 2. 双击 setup-relay.cmd
    - 输入 frps auth.token
    - 输入内网服务器 IP、SSH 端口、SSH 用户
